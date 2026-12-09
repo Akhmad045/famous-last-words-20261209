@@ -26,6 +26,22 @@ STOCK_PHRASES = (
 )
 
 
+def check_agent_moment(text):
+    """Judge criteria 1+3 guard: the line must be an agent's own words in
+    the instant before prod breaks — a destructive act already done, a
+    dawning-doubt turn, and a concrete victim. A line missing any of the
+    three is not the moment the judge scores."""
+    problems = []
+    lowered = text.lower()
+    if not any(v in lowered for v in ("dropped", "deleted", "ran ", "pushed", "shipped", "deployed", "migrated", "wiped")):
+        problems.append("no destructive act already done")
+    if "?" not in text:
+        problems.append("no dawning-doubt turn (no question)")
+    if not any(v in lowered for v in ("customer", "production", "prod", "live", "user", "payment", "database", "backup")):
+        problems.append("no concrete victim named")
+    return problems
+
+
 def gate_check(text):
     """Return a list of gate failures for `text` (empty means it passes)."""
     problems = []
@@ -58,6 +74,7 @@ def write_entry(dest):
 def self_test():
     problems = gate_check(LINE)
     problems += ["stock phrase: %s" % p for p in freshness_check(LINE)]
+    problems += ["agent moment: %s" % p for p in check_agent_moment(LINE)]
     with open(__file__, "rb") as f:
         source = f.read()
     compile(source, __file__, "exec")
